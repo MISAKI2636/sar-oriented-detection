@@ -1,22 +1,15 @@
-import argparse
-from pathlib import Path
+from mypy.moduleinspect import worker
 from ultralytics import YOLO
 import os
 
 
 def main():
     # 加载YOLOv11 OBB模型
-    parser = argparse.ArgumentParser()
-    parser.add_argument("weights", type=Path)
-    parser.add_argument("yaml", type=Path)
-    args = parser.parse_args()
-    if not args.weights.is_file() or not args.yaml.is_file():
-        parser.error("Supply local OBB weights and a dataset YAML file")
-    model = YOLO(str(args.weights))
+    model = YOLO(r".\yolo11x-obb.pt")  # 使用OBB模型
 
     # 训练配置
     model.train(
-        data=str(args.yaml),
+        data=r'.\yolo_obb_dataset\data.yaml',  # 修改为你的数据配置文件路径
         epochs=100,
         imgsz=640,  # 建议使用更大的图像尺寸以获得更好的检测效果
         batch=16,

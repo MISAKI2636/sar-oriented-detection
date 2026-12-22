@@ -1,0 +1,4 @@
+train: yolo_dataset\denoised_train\images
+val: yolo_dataset\val\images
+nc: 6
+names: ['ship', 'aircraft', 'car', 'tank', 'bridge', 'harbor']

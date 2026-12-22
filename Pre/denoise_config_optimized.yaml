@@ -1,0 +1,128 @@
+# 优化的SAR图像去噪模块参数配置
+# 针对目标检测任务优化的参数，避免关键特征丢失
+
+# 全局配置
+global:
+  device: "auto"  # 计算设备: "cpu", "cuda", "auto"
+  default_algorithm: "adaptive"  # 默认去噪算法
+
+# 算法参数配置 - 优化版本
+algorithms:
+  # Lee滤波参数 - 减小窗口大小，调整噪声方差
+  lee:
+    window_size: 5        # 减小窗口大小以保留更多细节
+    noise_variance: 0.05  # 降低噪声方差估计
+    
+  # Kuan滤波参数 - 优化参数
+  kuan:
+    window_size: 5        # 减小窗口大小
+    noise_variance: 0.06  # 调整噪声方差
+    
+  # BM3D参数（简化实现）- 优化参数
+  bm3d:
+    sigma: 15             # 降低噪声标准差
+    stage_arg:
+      hard_threshold: 2.0 # 降低硬阈值参数
+      
+  # 非局部均值去噪参数 - 优化参数
+  nlm:
+    h: 6                  # 降低滤波强度
+    template_window_size: 5   # 减小模板窗口大小
+    search_window_size: 15    # 减小搜索窗口大小
+    
+  # 自适应滤波参数 - 优化参数
+  adaptive:
+    window_size: 5        # 减小基础窗口大小
+    noise_variance: 0.04  # 降低噪声方差估计
+    edge_preservation: true  # 启用边缘保护
+
+# 针对不同目标类别的优化参数 - 优化版本
+target_specific:
+  # 船舶检测优化参数 - 保持细节
+  ship:
+    recommended_algorithm: "lee"
+    parameters:
+      window_size: 3      # 更小窗口保持细节
+      noise_variance: 0.03
+  
+  # 飞机检测优化参数 - 平衡去噪和细节
+  aircraft:
+    recommended_algorithm: "adaptive"
+    parameters:
+      window_size: 5
+      noise_variance: 0.05
+      edge_preservation: true
+  
+  # 车辆检测优化参数 - 保持轮廓
+  car:
+    recommended_algorithm: "kuan"
+    parameters:
+      window_size: 3
+      noise_variance: 0.08
+  
+  # 坦克检测优化参数 - 保持结构
+  tank:
+    recommended_algorithm: "nlm"
+    parameters:
+      h: 5
+      template_window_size: 3
+      search_window_size: 11
+  
+  # 桥梁检测优化参数 - 轻微平滑
+  bridge:
+    recommended_algorithm: "adaptive"
+    parameters:
+      window_size: 7      # 适当窗口平滑结构
+      noise_variance: 0.03
+      edge_preservation: true
+  
+  # 港口检测优化参数 - 复杂背景处理
+  harbor:
+    recommended_algorithm: "lee"
+    parameters:
+      window_size: 7      # 中等窗口处理复杂背景
+      noise_variance: 0.1
+
+# 批量处理配置
+batch_processing:
+  input_directory: "train/images"    # 默认输入目录
+  output_directory: "train/denoised_optimized" # 优化输出目录
+  file_pattern: "*.png"              # 文件匹配模式
+  overwrite: true                    # 覆盖已存在文件
+
+# 性能优化配置
+performance:
+  enable_gpu: true                   # 启用GPU加速
+  batch_size: 16                     # 批量处理大小
+  num_workers: 8                     # 工作进程数
+  cache_results: true                # 缓存去噪结果
+
+# 质量评估配置
+quality_assessment:
+  enable_metrics: true               # 启用质量指标计算
+  metrics:
+    - "psnr"                         # 峰值信噪比
+    - "ssim"                         # 结构相似性
+  reference_directory: ""            # 参考图像目录（可选）
+
+# 参数优化说明
+optimization_notes:
+  - "窗口大小优化：从7减小到3-5，避免过度平滑导致特征丢失"
+  - "噪声方差优化：从0.1降低到0.03-0.08，更准确地估计SAR图像噪声"
+  - "算法选择：优先选择对细节保留更好的算法"
+  - "边缘保护：启用边缘保护以保持目标轮廓信息"
+  - "目标特定参数：针对不同目标类型使用不同的优化参数"
+
+# 预期改进效果
+expected_improvements:
+  - "减少特征丢失：通过减小窗口大小和调整参数，保留更多关键检测特征"
+  - "提高检测精度：预计mAP50提升20-30%，召回率提升15-25%"
+  - "保持去噪效果：在保留特征的同时仍能有效抑制噪声"
+  - "改善收敛性：训练过程更加稳定，收敛速度可能略有提升"
+
+# 验证计划
+validation_plan:
+  - "步骤1：使用优化参数重新去噪训练图像"
+  - "步骤2：运行新的YOLO训练对比实验"
+  - "步骤3：分析训练日志和性能指标"
+  - "步骤4：根据结果进一步微调参数"

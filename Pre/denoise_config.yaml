@@ -1,0 +1,124 @@
+# SAR图像去噪模块参数配置
+# 针对不同目标类别的优化参数
+
+# 全局配置
+global:
+  device: "auto"  # 计算设备: "cpu", "cuda", "auto"
+  default_algorithm: "adaptive"  # 默认去噪算法
+
+# 算法参数配置
+algorithms:
+  # Lee滤波参数
+  lee:
+    window_size: 7        # 滤波窗口大小（奇数）
+    noise_variance: 0.1   # 噪声方差估计
+    
+  # Kuan滤波参数  
+  kuan:
+    window_size: 7        # 滤波窗口大小（奇数）
+    noise_variance: 0.1   # 噪声方差估计
+    
+  # BM3D参数（简化实现）
+  bm3d:
+    sigma: 25             # 噪声标准差
+    stage_arg:
+      hard_threshold: 2.7 # 硬阈值参数
+      
+  # 非局部均值去噪参数
+  nlm:
+    h: 10                 # 滤波强度参数
+    template_window_size: 7   # 模板窗口大小
+    search_window_size: 21    # 搜索窗口大小
+    
+  # 自适应滤波参数
+  adaptive:
+    window_size: 7        # 基础窗口大小
+    noise_variance: 0.1   # 噪声方差估计
+    edge_preservation: true  # 是否启用边缘保护
+
+# 针对不同目标类别的优化参数
+target_specific:
+  # 船舶检测优化参数
+  ship:
+    recommended_algorithm: "lee"
+    parameters:
+      window_size: 5      # 较小窗口保持细节
+      noise_variance: 0.08
+  
+  # 飞机检测优化参数
+  aircraft:
+    recommended_algorithm: "adaptive"
+    parameters:
+      window_size: 7
+      noise_variance: 0.12
+      edge_preservation: true
+  
+  # 车辆检测优化参数
+  car:
+    recommended_algorithm: "kuan"
+    parameters:
+      window_size: 5
+      noise_variance: 0.15
+  
+  # 坦克检测优化参数
+  tank:
+    recommended_algorithm: "nlm"
+    parameters:
+      h: 8
+      template_window_size: 5
+      search_window_size: 15
+  
+  # 桥梁检测优化参数
+  bridge:
+    recommended_algorithm: "adaptive"
+    parameters:
+      window_size: 9      # 较大窗口平滑结构
+      noise_variance: 0.05
+      edge_preservation: true
+  
+  # 港口检测优化参数
+  harbor:
+    recommended_algorithm: "lee"
+    parameters:
+      window_size: 11     # 大窗口处理复杂背景
+      noise_variance: 0.2
+
+# 批量处理配置
+batch_processing:
+  input_directory: "train/images"    # 默认输入目录
+  output_directory: "train/denoised" # 默认输出目录
+  file_pattern: "*.png"              # 文件匹配模式
+  overwrite: false                   # 是否覆盖已存在文件
+
+# 性能优化配置
+performance:
+  enable_gpu: true                   # 启用GPU加速
+  batch_size: 16                     # 批量处理大小
+  num_workers: 8                     # 工作进程数
+  cache_results: true                # 缓存去噪结果
+
+# 质量评估配置
+quality_assessment:
+  enable_metrics: true               # 启用质量指标计算
+  metrics:
+    - "psnr"                         # 峰值信噪比
+    - "ssim"                         # 结构相似性
+  reference_directory: ""            # 参考图像目录（可选）
+
+# 参数说明文档
+parameter_documentation:
+  window_size: "滤波窗口大小，必须是奇数。较小的窗口保持更多细节但去噪效果较弱，较大的窗口去噪效果强但可能模糊细节。"
+  noise_variance: "噪声方差估计值。需要根据实际SAR图像的噪声特性进行调整。"
+  h: "非局部均值滤波的强度参数。值越大去噪效果越强，但可能损失更多细节。"
+  template_window_size: "非局部均值滤波的模板窗口大小，用于计算相似性。"
+  search_window_size: "非局部均值滤波的搜索窗口大小，用于寻找相似块。"
+  edge_preservation: "是否启用边缘保护。启用后会在边缘区域减少滤波强度以保持结构信息。"
+  sigma: "BM3D算法的噪声标准差估计。需要根据图像噪声水平调整。"
+
+# 使用建议
+usage_recommendations:
+  - "对于细节丰富的目标（如船舶、车辆），建议使用较小的窗口大小（3-5）"
+  - "对于结构化的目标（如桥梁、港口），可以使用较大的窗口大小（7-11）"
+  - "在噪声较强的情况下，可以适当增加noise_variance参数"
+  - "启用边缘保护有助于保持目标的轮廓信息"
+  - "建议对不同类别的目标使用不同的参数配置以获得最佳效果"

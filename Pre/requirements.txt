@@ -1,0 +1,18 @@
+# SAR图像去噪模块依赖包
+numpy>=1.21.0
+opencv-python>=4.5.0
+torch>=1.9.0
+torchvision>=0.10.0
+scipy>=1.7.0
+PyYAML>=5.4.0
+matplotlib>=3.4.0
+pathlib2>=2.3.0; python_version < '3.4'
+
+# 可选：用于更精确的BM3D实现
+# bm3d>=1.0.0
+
+# 可选：用于GPU加速的额外包
+# cupy-cuda11x>=10.0.0  # 根据CUDA版本选择
+
+# 可选：用于更高质量指标计算
+# scikit-image>=0.18.0

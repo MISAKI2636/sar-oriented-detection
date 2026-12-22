@@ -25,9 +25,15 @@ runs/
 *.pem
 experiments.md
 .DS_Store
-!validation/summary.csv
 *.jpg
 *.png
 *.tif
 *.tiff
 *.onnx
+/train/
+/val/
+/yolo_obb_dataset/
+/Pre/yolo_dataset/
+/Pre/train/
+/Pre/val/
+*.jpeg

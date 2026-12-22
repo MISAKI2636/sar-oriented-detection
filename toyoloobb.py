@@ -116,11 +116,27 @@ def create_data_yaml(output_path, classes, has_val=False):
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    for split in ("train", "val"):
-        convert_dota_to_yolo_obb(args.source / split, args.output, subset=split)
-    create_data_yaml(args.output.resolve(), ["ship","aircraft","car","tank","bridge","harbor"], has_val=True)
+    # 验证集路径
+    dota_val_path = r".\val"
+    dota_train_path = r".\train"
+
+    output_path = r".\yolo_obb_dataset"
+    
+    classes = ['ship', 'aircraft', 'car', 'tank', 'bridge', 'harbor']
+
+    # 转换验证集
+    #train
+    print("开始转换验证集...")
+    convert_dota_to_yolo_obb(dota_train_path, output_path, subset='train')
+    print("更新配置文件...")
+    yaml_path = create_data_yaml(Path(output_path), classes, has_val=True)
+
+    print(f"验证集转换完成！数据集保存在: {output_path}")
+
+    #val
+    print("开始转换验证集...")
+    convert_dota_to_yolo_obb(dota_val_path, output_path, subset='val')
+    print("更新配置文件...")
+    yaml_path = create_data_yaml(Path(output_path), classes, has_val=True)
+
+    print(f"验证集转换完成！数据集保存在: {output_path}")

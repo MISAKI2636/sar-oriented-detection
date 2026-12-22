@@ -1,34 +1,15 @@
-# SAR 影像有向框检测
+# SAR 图像目标检测与有向框转换
 
-一张 800 × 400 的切片中，像素点 (200, 80) 应变成 (0.25, 0.20)。如果横纵坐标都除以宽度，纵坐标会缩小一半。这个仓库用可执行测试检查四个顶点的转换，同时保留去噪实验和训练配置。
+全球校园人工智能算法精英大赛团队项目。我测试了 YOLO11s，尝试迁移 SARATR-X。团队后续在外部平台使用 YOLO11m。这里整理的是本地保留的标注、去噪与训练实验，未收录外部平台最终模型或 SARATR-X 框架。
 
-项目来自团队算法竞赛。我测试了 YOLO11s，尝试迁移 SARATR-X。团队后续在外部平台采用 YOLO11m 路线。这里的 OBB 脚本来自另一组实验配置，不能据此复原决赛模型。
+## 两条实验路线
 
-## 最小实验
+**有向框检测**　[toyoloobb.py](toyoloobb.py) 读取 train 和 val 中的图片与标注，将四个顶点的像素坐标分别除以图像宽、高，写出 YOLO OBB 数据集和 data.yaml。六类目标依次为 ship、aircraft、car、tank、bridge、harbor。[验证集转换](convert_val_to_yolo_obb.py) 对应已使用 YOLO 格式的数据。[yoloobb.py](yoloobb.py) 按本地 YOLO11x-OBB 权重配置训练。
 
-从仓库根目录运行，建议使用独立的 Python 环境。本次在 Python 3.13.9 下验证，依赖版本范围见 [requirements.txt](requirements.txt)。
+**去噪与普通检测**　[Pre](Pre) 保留独立的原始脚本。[sar_denoiser.py](Pre/sar_denoiser.py) 包含 Lee、Kuan 等滤波方法，[batch_denoise.py](Pre/batch_denoise.py) 处理一批图片，[sync_labels.py](Pre/sync_labels.py) 同步标签。另见 [训练脚本](Pre/MAIN.py) 与 [优化配置](Pre/denoise_config_optimized.yaml)。
 
-```bash
-python -m pip install -r requirements.txt
-python -B demo.py
-```
+## 使用条件
 
-示例在临时目录生成一张非正方形图片和一条 ship 标注，断言类别 ID 为 0，四个顶点与手算结果逐项一致。无需 GPU。此次已验证转换过程。
+脚本沿用 Windows 的路径写法。公开副本去掉了机器盘符及本地目录前缀。使用前应核对图片、标签、输出位置及 [数据配置](Pre/data.yaml)。原转换程序可能覆盖同名输出，先在数据副本上操作。普通框和有向框标签不能混用。
 
-## 处理自己的切片
-
-准备 `raw/train/images`、`raw/train/labels` 和对应的 `raw/val` 子目录。图片为小写扩展名的 png 或 jpg，标注为同名 txt，每行按顺序放四个顶点的八个像素坐标和类别。类别顺序为 ship、aircraft、car、tank、bridge、harbor。
-
-```bash
-python convert.py raw converted
-```
-
-[转换脚本](convert.py) 写出图像、归一化标签和 `converted/data.yaml`。请使用空输出目录。缺失标签或不匹配的类别可能被跳过，训练前应比较文件数并抽查框的顺序，按原始大图分组划分数据，避免相邻切片跨集合。
-
-## 可选实验
-
-- [去噪模块](sar_denoiser.py) 包括 Lee、Kuan 等滤波方法，独立于转换流程。
-- [训练入口](train_obb.py) 依赖 Ultralytics 和本地可信 OBB 权重。先安装 [视觉依赖](requirements-vision.txt)，再运行 `python train_obb.py yolo11x-obb.pt converted/data.yaml`。当前配置指定 CUDA 设备 0、图像大小 640、批量 16、100 轮。实际模型规格取决于传入的权重。
-- 当前验证环境缺少 OpenCV，未测试去噪，也未训练检测模型。仓库不含比赛图像、权重、Ultralytics 框架源码或 SARATR-X 实现。
-
-[个人复盘](NOTES.md) 和 [合成示例](demo.py) 是整理时补写的材料。第三方依赖和外部数据各自适用原有许可与使用条款。
+依赖参见 [Pre/requirements.txt](Pre/requirements.txt)，另涉及 Ultralytics、Pillow 和 tqdm。原版 `yoloobb.py` 还导入了 mypy。训练需要自行准备可信权重、数据和相应 GPU 环境。这里不报告未核实的精度或融合收益。
