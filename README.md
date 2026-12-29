@@ -1,8 +1,9 @@
-# SAR Object Detection and Oriented Bounding Box Conversion
-For this team project on detecting objects in synthetic aperture radar (SAR) images, I tested YOLO11s and explored adapting SARATR-X to the task.
 # SAR 图像目标检测与有向框转换
 
-全球校园人工智能算法精英大赛团队项目。我测试了 YOLO11s，尝试迁移 SARATR-X。团队后续在外部平台使用 YOLO11m。这里整理的是本地保留的标注、去噪与训练实验，未收录外部平台最终模型或 SARATR-X 框架。
+> **团队项目**　全球校园人工智能算法精英大赛。任务是在 SAR 图像中定位并分类不同朝向的目标。<br>
+> **方法**　将四顶点标注转换为 YOLO OBB 格式，另行测试去噪与普通框检测。<br>
+> **公开范围**　保留本地转换、去噪和训练脚本。团队在外部平台使用的 YOLO11m 和 SARATR-X 框架未收录。<br>
+> **我的贡献**　测试 YOLO11s，尝试将 SARATR-X 迁移到比赛数据。显存限制影响了复现实验。
 
 ## 两条实验路线
 
@@ -14,4 +15,4 @@ For this team project on detecting objects in synthetic aperture radar (SAR) ima
 
 脚本沿用 Windows 的路径写法。公开副本去掉了机器盘符及本地目录前缀。使用前应核对图片、标签、输出位置及 [数据配置](Pre/data.yaml)。原转换程序可能覆盖同名输出，先在数据副本上操作。普通框和有向框标签不能混用。
 
-依赖参见 [Pre/requirements.txt](Pre/requirements.txt)，另涉及 Ultralytics、Pillow 和 tqdm。原版 `yoloobb.py` 还导入了 mypy。训练需要自行准备可信权重、数据和相应 GPU 环境。这里不报告未核实的精度或融合收益。
+依赖参见 [Pre/requirements.txt](Pre/requirements.txt)，另涉及 Ultralytics、Pillow 和 tqdm。原版 `yoloobb.py` 还导入了 mypy。训练需要自行准备可信权重、数据和相应 GPU 环境。仓库未附可核验的精度对照表。
