@@ -1,3 +1,5 @@
+# SAR Object Detection and Oriented Bounding Box Conversion
+For this team project on detecting objects in synthetic aperture radar (SAR) images, I tested YOLO11s and explored adapting SARATR-X to the task.
 # SAR 图像目标检测与有向框转换
 
 全球校园人工智能算法精英大赛团队项目。我测试了 YOLO11s，尝试迁移 SARATR-X。团队后续在外部平台使用 YOLO11m。这里整理的是本地保留的标注、去噪与训练实验，未收录外部平台最终模型或 SARATR-X 框架。
