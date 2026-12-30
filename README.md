@@ -1,18 +1,61 @@
-# SAR 图像目标检测与有向框转换
+# SAR 有向目标检测 · 四顶点标注转换与 YOLO 训练
 
-> **团队项目**　全球校园人工智能算法精英大赛。任务是在 SAR 图像中定位并分类不同朝向的目标。<br>
-> **方法**　将四顶点标注转换为 YOLO OBB 格式，另行测试去噪与普通框检测。<br>
-> **公开范围**　保留本地转换、去噪和训练脚本。团队在外部平台使用的 YOLO11m 和 SARATR-X 框架未收录。<br>
-> **我的贡献**　测试 YOLO11s，尝试将 SARATR-X 迁移到比赛数据。显存限制影响了复现实验。
+合成孔径雷达图像中的目标朝向各异。这个项目保留目标的四个顶点，将像素坐标转换为 YOLO 有向框（OBB）标签。同时保留一条水平框检测流程，用于测试图像去噪和常规检测。
 
-## 两条实验路线
+**个人工作**　全球校园人工智能算法精英大赛团队项目。我测试了 YOLO11s，并尝试将 [SARATR-X](https://github.com/MISAKI2636/saratrx-reproduction) 迁移到比赛数据。团队最终使用的 YOLO11m 在外部平台训练。本仓库保留标注转换、滤波和本地训练脚本。
 
-**有向框检测**　[toyoloobb.py](toyoloobb.py) 读取 train 和 val 中的图片与标注，将四个顶点的像素坐标分别除以图像宽、高，写出 YOLO OBB 数据集和 data.yaml。六类目标依次为 ship、aircraft、car、tank、bridge、harbor。[验证集转换](convert_val_to_yolo_obb.py) 对应已使用 YOLO 格式的数据。[yoloobb.py](yoloobb.py) 按本地 YOLO11x-OBB 权重配置训练。
+[标注转换](toyoloobb.py) · [有向框训练](yoloobb.py) · [去噪模块](Pre/sar_denoiser.py) · [水平框转换](Pre/convert_dota_to_yolo.py)
 
-**去噪与普通检测**　[Pre](Pre) 保留独立的原始脚本。[sar_denoiser.py](Pre/sar_denoiser.py) 包含 Lee、Kuan 等滤波方法，[batch_denoise.py](Pre/batch_denoise.py) 处理一批图片，[sync_labels.py](Pre/sync_labels.py) 同步标签。另见 [训练脚本](Pre/MAIN.py) 与 [优化配置](Pre/denoise_config_optimized.yaml)。
+## 一条标注的转换
 
-## 使用条件
+以一张 **200 × 100** 像素的合成图像为例。四个顶点依次为 (20, 20)、(60, 40)、(50, 60)、(10, 40)。[转换函数](toyoloobb.py#L62-L93)将横坐标除以宽度、纵坐标除以高度，保留顶点顺序，输出类别编号和 8 个归一化坐标。
 
-脚本沿用 Windows 的路径写法。公开副本去掉了机器盘符及本地目录前缀。使用前应核对图片、标签、输出位置及 [数据配置](Pre/data.yaml)。原转换程序可能覆盖同名输出，先在数据副本上操作。普通框和有向框标签不能混用。
+| 格式 | 标签内容 |
+|---|---|
+| DOTA 风格输入 | `20 20 60 40 50 60 10 40 ship 0` |
+| YOLO OBB 输出 | `0 0.100000 0.200000 0.300000 0.400000 0.250000 0.600000 0.050000 0.400000` |
 
-依赖参见 [Pre/requirements.txt](Pre/requirements.txt)，另涉及 Ultralytics、Pillow 和 tqdm。原版 `yoloobb.py` 还导入了 mypy。训练需要自行准备可信权重、数据和相应 GPU 环境。仓库未附可核验的精度对照表。
+类别编号 0–5 依次对应 `ship`、`aircraft`、`car`、`tank`、`bridge` 和 `harbor`。转换器会跳过缺少同名标签的图片及未知类别记录，并把越界坐标裁剪到 [0, 1]。转换后需对比各类别的目标数，检查裁剪是否造成顶点重合。
+
+<details>
+<summary>用 Python 在临时目录验证示例，无需比赛数据或 GPU</summary>
+
+在仓库根目录运行，依赖 Pillow 和 PyYAML。
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PIL import Image
+from toyoloobb import convert_dota_to_yolo_obb
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    (root / "images").mkdir()
+    (root / "labels").mkdir()
+    Image.new("L", (200, 100)).save(root / "images/demo.png")
+    (root / "labels/demo.txt").write_text(
+        "20 20 60 40 50 60 10 40 ship 0", encoding="utf-8"
+    )
+    convert_dota_to_yolo_obb(root, root / "out", subset="val")
+    label = (root / "out/labels/val/demo.txt").read_text(encoding="utf-8").strip()
+    assert label == "0 0.100000 0.200000 0.300000 0.400000 0.250000 0.600000 0.050000 0.400000"
+    print(label)
+```
+
+</details>
+
+## 两条训练流程
+
+| 环节 | 有向框检测 | 水平框检测 |
+|---|---|---|
+| 标注 | [toyoloobb.py](toyoloobb.py) 保留四个顶点，分别处理训练集和验证集 | [convert_dota_to_yolo.py](Pre/convert_dota_to_yolo.py) 取外接矩形，输出中心点和宽高 |
+| 数据准备 | [验证集整理脚本](convert_val_to_yolo_obb.py)复制已经转换好的标签 | [批量去噪](Pre/batch_denoise.py)与[标签同步](Pre/sync_labels.py)分别执行 |
+| 本地训练入口 | [yoloobb.py](yoloobb.py) 加载 YOLO11x-OBB | [Pre/MAIN.py](Pre/MAIN.py) 加载 YOLO11n |
+
+[滤波模块](Pre/sar_denoiser.py#L142-L199)实现了 Lee 和 Kuan 等方法，[配置文件](Pre/denoise_config_optimized.yaml)保留参数设置。两条流程的标签格式和数据划分有差异。公开材料缺少同一验证集上的精度对照，无法据此量化去噪对检测性能的影响。
+
+## 数据与运行环境
+
+- 有向框入口默认读取 `train/images`、`train/labels`、`val/images` 和 `val/labels`，同名图片和标签配对。输出写入 `yolo_obb_dataset`，并生成 `data.yaml`。
+- 原脚本使用 Windows 路径，可能覆盖同名输出。运行前请在数据副本中核对路径、类别顺序和[水平框数据配置](Pre/data.yaml)。
+- 预处理依赖见 [Pre/requirements.txt](Pre/requirements.txt)。训练还涉及 Ultralytics、Pillow、tqdm 和相应 GPU 环境。原版 `yoloobb.py` 导入了 mypy。比赛数据和权重需另行准备。
