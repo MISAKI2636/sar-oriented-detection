@@ -1,12 +1,12 @@
 # SAR 有向目标检测 · 四顶点标注转换与 YOLO 训练
 
-**中文摘要**　面向合成孔径雷达（SAR）图像中的六类目标，将 DOTA 风格四顶点标注转换为 YOLO 有向框（OBB）格式。转换保留目标朝向，另有水平框检测和图像去噪流程。
-
-**Abstract**　This project converts four-corner annotations for six classes of synthetic aperture radar targets into YOLO oriented bounding boxes. It preserves vertex order and object orientation. A separate pipeline supports image filtering and axis-aligned detection.
+面向合成孔径雷达（SAR）图像中的六类目标，将 DOTA 风格四顶点标注转换为 YOLO 有向框（OBB）格式。转换保留目标朝向，另有水平框检测和图像去噪流程。
 
 **个人工作**　全球校园人工智能算法精英大赛团队项目。我测试了 YOLO11s，并尝试将 [SARATR-X](https://github.com/MISAKI2636/saratrx-reproduction) 迁移到比赛数据。团队最终使用的 YOLO11m 在外部平台训练。本仓库保留标注转换、滤波和本地训练脚本。
 
 [标注转换](toyoloobb.py) · [有向框训练](yoloobb.py) · [去噪模块](Pre/sar_denoiser.py) · [水平框转换](Pre/convert_dota_to_yolo.py)
+
+[结果来源与复现范围](docs/results.md)
 
 ## 实验结果 · 合成标注转换验证
 
